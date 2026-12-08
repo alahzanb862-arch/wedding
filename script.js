@@ -174,7 +174,7 @@ function unfold() {
     invitation.classList.remove('hidden'); audioBtn.classList.remove('hidden');
     document.body.classList.remove('locked'); scrollTo(0, 0);
     envelopeScreen.remove(); const v = $('veil'); if (v) v.remove();
-    watchReveal(); if (!reduce) petals();
+    watchReveal(); if (!reduce) petals(); startChandelier();
     if (reduce) return card.remove();
     card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1000, easing: 'ease-out', fill: 'forwards' }).onfinish = () => card.remove();
   };
@@ -271,7 +271,7 @@ function archPoint(p) {
   if (s <= 68 + Math.PI * 34) { const f = Math.PI - (s - 68) / 34; return [40 + 34 * Math.cos(f), 46 - 34 * Math.sin(f)]; }
   return [74, 46 + (s - 68 - Math.PI * 34)];
 }
-let orbsVisible = true;
+let orbsVisible = false;
 function drawRings() {
   requestAnimationFrame(drawRings); if (!orbsVisible || document.hidden) return;
   const d = Math.max(0, targetDate - Date.now()), f = [d / 864e5 / daysMax, (d / 36e5 % 24) / 24, (d / 6e4 % 60) / 60, (d / 1e3 % 60) / 60];
@@ -296,7 +296,7 @@ $('calBtn').addEventListener('click', () => {
 
 
 /* 9. ثريا كريستال ثلاثية الأبعاد (three.js): تدور وتتأرجح وتميل مع الجهاز، شموع بلهب متذبذب وانعكاسات على الكريستال */
-(function chandelier() {
+function chandelier() {
   const cv = $('chandelier'); if (!cv || !window.THREE) return;
   const T = THREE; let R;
   try { R = new T.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'high-performance' }); } catch (e) { cv.remove(); return; }
@@ -382,8 +382,7 @@ $('calBtn').addEventListener('click', () => {
     glint.position.set(Math.cos(t * .7) * 5.5, 2 + Math.sin(t * .5) * 2.4, 5);
     R.render(S, cam);
   })(0);
-})();
-
+}
 
 /* 10. قمر النوم الهادئ: لمسة تُوقظه لحظة ثم يغفو، حروف Z تطفو، نجوم تتلألأ، وصوت الموسيقى يخفت */
 (function moon() {
@@ -490,3 +489,25 @@ $('calBtn').addEventListener('click', () => {
     })();
   }
 })();
+
+
+/* 15. تحميل كسول: نؤخّر الثقيل (three.js والصوت) إلى وقت الفراغ بعد ظهور الصفحة، فلا يعيق أول عرض */
+const idle = (fn, t = 1200) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: t + 2500 }) : setTimeout(fn, t));
+let threeP = null, chandelierOn = false;
+function loadThree() {
+  if (window.THREE) return Promise.resolve();
+  return threeP || (threeP = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'; s.async = true;
+    s.onload = res; s.onerror = rej; document.head.appendChild(s);
+  }));
+}
+function startChandelier() {
+  if (chandelierOn) return;
+  loadThree().then(() => { if (!chandelierOn) { chandelierOn = true; chandelier(); } }).catch(() => {});
+}
+function warm() {
+  startChandelier();                                            /* مكتبة 3D + بناء الثريا أثناء ظهور الظرف */
+  idle(() => { if (bgMusic && !opened && bgMusic.paused) { bgMusic.preload = 'auto'; bgMusic.load(); } }, 2500);   /* الأغنية تُحمَّل بعد ذلك */
+}
+const kickoff = () => setTimeout(() => idle(warm), 900);
+if (document.readyState === 'complete') kickoff(); else addEventListener('load', kickoff, { once: true });
