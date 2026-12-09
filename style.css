@@ -363,3 +363,5 @@ body.locked{overflow:hidden}
 
 /* تحميل كسول للعرض: الأقسام السفلية لا تُرسم إلا قبل وصولها للشاشة */
 .location-section,.closing-note{content-visibility:auto;contain-intrinsic-size:auto 560px}
+
+body{overflow-anchor:none}

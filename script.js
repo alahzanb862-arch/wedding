@@ -174,7 +174,7 @@ function unfold() {
     invitation.classList.remove('hidden'); audioBtn.classList.remove('hidden');
     document.body.classList.remove('locked'); scrollTo(0, 0);
     envelopeScreen.remove(); const v = $('veil'); if (v) v.remove();
-    watchReveal(); if (!reduce) petals(); startChandelier();
+    watchReveal(); if (!reduce) petals(); startChandelier(); setTimeout(startAutoScroll, 3800);
     if (reduce) return card.remove();
     card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1000, easing: 'ease-out', fill: 'forwards' }).onfinish = () => card.remove();
   };
@@ -511,3 +511,25 @@ function warm() {
 }
 const kickoff = () => setTimeout(() => idle(warm), 900);
 if (document.readyState === 'complete') kickoff(); else addEventListener('load', kickoff, { once: true });
+
+
+/* 16. تمرير تلقائي هادئ: ينبّه الزائر أن الصفحة تُسحب، ويتوقف فوراً عند أي لمسة أو عجلة ماوس أو زر أو سحب بنفسه */
+function startAutoScroll() {
+  if (reduce || scrollY > 20) return;
+  const SPEED = 46;                                   /* بكسل بالثانية: زِد الرقم لتسريع التمرير */
+  const de = document.documentElement, prev = de.style.scrollBehavior, evs = ['wheel', 'touchstart', 'mousedown', 'keydown'];
+  de.style.scrollBehavior = 'auto';
+  let y = scrollY, v = 0, last = performance.now(), raf = 0, on = true;
+  const stop = () => { if (!on) return; on = false; cancelAnimationFrame(raf); de.style.scrollBehavior = prev; evs.forEach(e => removeEventListener(e, stop)); };
+  evs.forEach(e => addEventListener(e, stop, { passive: true }));
+  const step = (t) => {
+    if (!on) return;
+    const dt = Math.min(.05, (t - last) / 1000); last = t;
+    if (Math.abs(scrollY - y) > 6) return stop();      /* الزائر حرّك الصفحة بنفسه */
+    v += (SPEED - v) * (1 - Math.exp(-dt * 1.6)); y += v * dt;
+    const max = de.scrollHeight - innerHeight;
+    if (y >= max - 1) { scrollTo(0, max); return stop(); }
+    scrollTo(0, y); raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
